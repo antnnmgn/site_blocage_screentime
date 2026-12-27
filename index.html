@@ -407,15 +407,10 @@
 
       <!-- Montagnes multicouches -->
       <svg class="absolute bottom-0 left-0 w-full h-[55%] pointer-events-none" viewBox="0 0 400 320" preserveAspectRatio="none">
-        <!-- Couche lointaine -->
         <path d="M0,180 Q75,115 160,165 T320,130 T400,155 L400,320 L0,320 Z" fill="rgba(53, 74, 67, 0.55)" />
-        <!-- Brume 1 -->
         <rect class="mist-1" x="-40" y="160" width="480" height="45" fill="url(#mistGrad)" opacity="0.55" />
-        <!-- Couche intermédiaire -->
         <path d="M0,215 Q95,155 190,200 T400,175 L400,320 L0,320 Z" fill="rgba(32, 48, 42, 0.78)" />
-        <!-- Brume 2 -->
         <rect class="mist-2" x="-40" y="210" width="480" height="50" fill="url(#mistGrad)" opacity="0.45" />
-        <!-- Premier plan -->
         <path d="M0,255 Q110,210 230,250 T400,225 L400,320 L0,320 Z" fill="#121C18" />
         <defs>
           <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
@@ -478,9 +473,9 @@
         </p>
         <ol class="space-y-2.5 text-[13px] text-[#2A2D28] mb-5 list-decimal list-inside">
           <li>Ouvre l'app <strong>Raccourcis (Shortcuts)</strong> → onglet <strong>Automatisation</strong>.</li>
-          <li>Crée une automatisation <strong>« App »</strong> → sélectionne <strong>TikTok</strong> (ou Instagram).</li>
+          <li>Crée une automatisation <strong>« App »</strong> → sélectionne <strong>Instagram</strong>.</li>
           <li>Coche <strong>« Est ouverte »</strong> et <strong>« Exécuter immédiatement »</strong>.</li>
-          <li>Ajoute l'action <strong>« Ouvrir l'app » → Threshold</strong>.</li>
+          <li>Vérifie le mode <strong>PassInsta</strong> et ouvre l'URL de Threshold dans <strong>Sinon</strong>.</li>
         </ol>
         <button id="shortcuts-ok" class="w-full py-3.5 rounded-full bg-[#0B100D] text-[#F7F6F2] text-[14px] font-semibold">Compris</button>
       </div>
@@ -494,10 +489,17 @@
     /*************************************************************************
      * THRESHOLD — Application mobile-first (iPhone 12 Pro & PWA)
      * Stockage localStorage persistant, Gemini API structurée + fallback local
+     * Intégration Raccourcis iOS (PassInsta)
      *************************************************************************/
 
     const STORAGE_KEY = 'threshold_app_state_v1';
     const LIMIT_STEPS = [15, 30, 45, 60, 120, 180];
+
+    // Association appId -> nom exact du raccourci iOS
+    const SHORTCUT_MAP = {
+      instagram: 'PassInsta',
+      all: 'PassInsta'
+    };
 
     const APP_DEFS = [
       {
@@ -635,6 +637,21 @@
       } catch (e) {
         // Ignorer quota
       }
+    }
+
+    /* ==================== Lancement Raccourci iOS (PassInsta) ==================== */
+    function getShortcutUrl(appId, minutes) {
+      const shortcutName = SHORTCUT_MAP[appId];
+      if (!shortcutName) return null;
+      const duree = Math.max(1, Math.round(Number(minutes) || 10));
+      return `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName)}&input=text&text=${encodeURIComponent(duree)}`;
+    }
+
+    function launchIosShortcut(appId, minutes) {
+      const url = getShortcutUrl(appId, minutes);
+      if (!url) return false;
+      window.location.href = url;
+      return true;
     }
 
     /* ==================== Audio subtil (Web Audio API) & Haptique ==================== */
@@ -784,8 +801,14 @@
 
       if (state.activePass) {
         const rem = Math.max(0, state.activePass.endsAt - now);
+        const remMinutes = Math.max(1, Math.ceil(rem / 60000));
         const total = Math.max(1, state.activePass.endsAt - state.activePass.startedAt);
         const pct = Math.max(0, Math.min(100, (rem / total) * 100));
+        const shortcutUrl = getShortcutUrl(state.activePass.appId, remMinutes);
+        const openBtnLabel = state.activePass.appId === 'all'
+          ? 'Activer le pass • Ouvrir Instagram'
+          : `Ouvrir ${state.activePass.appName}`;
+
         activeBannerHTML = `
           <div class="mb-4 p-3.5 rounded-2xl bg-[#0B100D] text-[#F7F6F2] shadow-md">
             <div class="flex items-center justify-between mb-2">
@@ -800,6 +823,12 @@
             <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
               <div id="live-pass-bar" class="h-full bg-[#98A689] transition-all duration-500" style="width:${pct}%"></div>
             </div>
+            ${shortcutUrl ? `
+              <a id="live-pass-open-btn" href="${shortcutUrl}" class="mt-3 w-full py-2.5 rounded-xl bg-[#98A689] hover:bg-[#a6b497] active:scale-[0.99] text-[#0B100D] text-[13px] font-semibold flex items-center justify-center gap-1.5 transition">
+                <span>${openBtnLabel}</span>
+                <span>→</span>
+              </a>
+            ` : ''}
           </div>
         `;
       } else if (state.activeHold) {
@@ -808,7 +837,7 @@
           <div class="mb-4 p-3.5 rounded-2xl bg-[#F2EFE6] border border-[#EE4522]/30 text-[#1A1C19] flex items-center justify-between">
             <div>
               <div class="text-[11px] font-bold uppercase tracking-wider text-[#EE4522]">Hold actif • ${state.activeHold.appName} 🔒</div>
-              <div class="text-[12px] text-[#555952]">Pause recommandée par ${state.gatekeeperName}</div>
+              <div class="text-[12px] text-[#555952]">Pause recommandée par ${escapeHTML(state.gatekeeperName)}</div>
             </div>
             <span id="live-hold-timer" class="font-serif tabular text-[22px] text-[#EE4522]">${formatCountdown(rem)}</span>
           </div>
@@ -1089,7 +1118,7 @@
           <!-- Nom -->
           <div class="mb-6">
             <label for="gk-name-input" class="block text-[11px] font-semibold uppercase tracking-wider text-[#6A6E66] mb-1.5">Nom du Gatekeeper</label>
-            <input id="gk-name-input" type="text" maxlength="24" value="${state.gatekeeperName}"
+            <input id="gk-name-input" type="text" maxlength="24" value="${escapeHTML(state.gatekeeperName)}"
               placeholder="ex: Gatekeeper, Moi du futur"
               class="w-full bg-transparent border-b-2 border-[#0B100D]/20 focus:border-[#6F8261] py-2 text-[22px] font-serif text-[#1A1C19] focus:outline-none transition" />
           </div>
@@ -1243,7 +1272,7 @@
         box.innerHTML += `
           <div class="flex justify-start">
             <div class="px-4 py-3 rounded-2xl bg-white/10 text-white/60 text-[13px] italic">
-              ${state.gatekeeperName} réfléchit…
+              ${escapeHTML(state.gatekeeperName)} réfléchit…
             </div>
           </div>
         `;
@@ -1283,7 +1312,7 @@
       }[m]));
     }
 
-    /* ==================== Ticket Perforé Tirable (Touch & Souris) ==================== */
+    /* ==================== Ticket Perforé Tirable (Pointer events propres) ==================== */
     function mountTearableTicket(container, { label, appName, minutes, cta, notchBg, onTear }) {
       const displayDur = minutes >= 60 ? `${minutes / 60} hr` : `${minutes} min`;
       container.innerHTML = `
@@ -1313,17 +1342,12 @@
       let startX = 0;
       let dragging = false;
       let currentX = 0;
+      let torn = false;
       const threshold = 68;
 
-      const onDown = (e) => {
-        dragging = true;
-        startX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
-        tab.style.transition = 'none';
-      };
-
       const onMove = (e) => {
-        if (!dragging) return;
-        const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+        if (!dragging || torn) return;
+        const clientX = typeof e.clientX === 'number' ? e.clientX : 0;
         currentX = Math.max(0, Math.min(95, clientX - startX));
         tab.style.transform = `translateX(${currentX}px)`;
       };
@@ -1331,7 +1355,11 @@
       const onUp = () => {
         if (!dragging) return;
         dragging = false;
-        if (currentX >= threshold) {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (currentX >= threshold && !torn) {
+          torn = true;
           tab.classList.add('tear-away');
           playSubtleSound('tear');
           haptic(35);
@@ -1345,12 +1373,17 @@
         currentX = 0;
       };
 
+      const onDown = (e) => {
+        if (torn) return;
+        dragging = true;
+        startX = typeof e.clientX === 'number' ? e.clientX : 0;
+        tab.style.transition = 'none';
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        window.addEventListener('pointercancel', onUp);
+      };
+
       tab.addEventListener('pointerdown', onDown);
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-      tab.addEventListener('touchstart', onDown, { passive: true });
-      window.addEventListener('touchmove', onMove, { passive: true });
-      window.addEventListener('touchend', onUp);
     }
 
     function activatePass(appId, appName, minutes, emergency = false) {
@@ -1371,7 +1404,10 @@
       document.getElementById('overlay-emergency').classList.add('hidden');
       state.activeTab = 'apps';
       render();
-      showToast(`${emergency ? 'Pass d’urgence' : 'Pass'} activé • ${minutes >= 60 ? `${minutes/60}h` : `${minutes}m`}`);
+      showToast(`${emergency ? 'Pass d’urgence' : 'Pass'} activé • ${minutes >= 60 ? `${minutes / 60}h` : `${minutes}m`}`);
+
+      // Lance le raccourci iOS associé (PassInsta) avec la durée du ticket
+      launchIosShortcut(appId, minutes);
     }
 
     function activateHold(appId, appName, minutes) {
@@ -1394,6 +1430,13 @@
       const now = new Date();
       const hour = now.getHours();
       const isLate = hour >= 22 || hour < 6;
+      const apiKey = "";
+
+      // Mode local instantané si aucune clé API n'est configurée
+      if (!apiKey) {
+        return localGatekeeperFallback(userText, app.name, isLate);
+      }
+
       const pers = PERSONALITIES[state.personality];
       const strict = STRICTNESS_LEVELS[state.strictness - 1];
 
@@ -1413,7 +1456,6 @@ Règles de décision :
 - Si l'utilisateur négocie plus (ex: "plutôt 25 min ?") : propose un compromis (ex: "Je peux faire 15." -> decision: "pass", minutes: 15).
 - Si la question appelle juste une précision : "decision": "chat", "minutes": 0.`;
 
-      const apiKey = "";
       const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
 
       try {
@@ -1566,7 +1608,6 @@ Règles de décision :
       const endDate = new Date(Date.now() + focusSession.remainingSec * 1000);
       document.getElementById('focus-timer-meta').textContent = `${focusSession.paused ? 'En pause • ' : 'restant • '}fin à ${formatTimeFR(endDate)}`;
 
-      // Progression du soleil (22% -> 58%)
       const progress = 1 - (focusSession.remainingSec / Math.max(1, focusSession.totalSec));
       const sunBottom = 24 + progress * 34;
       document.getElementById('focus-sun').style.bottom = `${sunBottom}%`;
@@ -1603,11 +1644,16 @@ Règles de décision :
           } else {
             const el = document.getElementById('live-pass-timer');
             const bar = document.getElementById('live-pass-bar');
+            const openBtn = document.getElementById('live-pass-open-btn');
             const rem = state.activePass.endsAt - now;
             if (el) el.textContent = formatCountdown(rem);
             if (bar) {
               const total = Math.max(1, state.activePass.endsAt - state.activePass.startedAt);
               bar.style.width = `${(rem / total) * 100}%`;
+            }
+            if (openBtn) {
+              const nextUrl = getShortcutUrl(state.activePass.appId, Math.max(1, Math.ceil(rem / 60000)));
+              if (nextUrl) openBtn.href = nextUrl;
             }
           }
         }
@@ -1722,6 +1768,17 @@ Règles de décision :
       initEvents();
       render();
       startLiveTicker();
+
+      // Ouverture directe de l'écran de blocage si ?app=instagram est présent dans l'URL
+      const params = new URLSearchParams(window.location.search);
+      const appParam = params.get('app');
+      if (appParam && state.apps[appParam]) {
+        const hasValidPass = state.activePass && state.activePass.endsAt > Date.now() &&
+          (state.activePass.appId === appParam || state.activePass.appId === 'all');
+        if (!hasValidPass) {
+          openShield(appParam);
+        }
+      }
     });
   </script>
 </body>
