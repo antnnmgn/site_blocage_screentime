@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Threshold" />
+  <meta name="theme-color" content="#F7F6F2" />
+  <title>Threshold — Reprends le contrôle</title>
+
+  <!-- Google Fonts : Inter, Playfair Display & Instrument Serif -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#F7F6F2',
+            ticket: '#F2EFE6',
+            night: '#0B100D',
+            sage: {
+              light: '#DCE3D5',
+              DEFAULT: '#98A689',
+              dark: '#6F8261',
+              deep: '#4A5940'
+            },
+            alert: '#EE4522',
+            witty: '#141B4D',
+            playful: '#F3B8D0',
+            playfulText: '#6E1D3B'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            serif: ['Instrument Serif', 'Playfair Display', 'Georgia', 'serif'],
+            playfair: ['Playfair Display', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Reset & base mobile-first */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #E8E6DF;
+      color: #1A1C19;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Cadre iPhone élégant sur desktop, plein écran sur mobile */
+    #device-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      background-color: #F7F6F2;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 30% 20%, #F4F2EC 0%, #DFDCD3 100%);
+        padding: 16px;
+      }
+      #device-shell {
+        width: 390px;
+        height: 844px;
+        max-height: calc(100vh - 32px);
+        border-radius: 48px;
+        box-shadow:
+          0 0 0 10px #1C1E1C,
+          0 0 0 12px #3A3D39,
+          0 30px 70px rgba(11, 16, 13, 0.28);
+      }
+    }
+
+    /* Gestion Safe Areas iOS */
+    .safe-top {
+      padding-top: max(env(safe-area-inset-top), 14px);
+    }
+    .safe-bottom {
+      padding-bottom: max(env(safe-area-inset-bottom), 14px);
+    }
+
+    /* Masquer les scrollbars tout en gardant le défilement fluide */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Switch iOS personnalisé vert sauge */
+    .ios-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      border-radius: 9999px;
+      background-color: #DFDDD5;
+      transition: background-color 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .ios-switch.on {
+      background-color: #6F8261;
+    }
+    .ios-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background-color: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ios-switch.on .ios-switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Halo sombre pour écrans Shield & Check-In */
+    .shield-bg {
+      background:
+        radial-gradient(ellipse 90% 45% at 50% 0%, rgba(152, 166, 137, 0.24) 0%, rgba(11, 16, 13, 0) 70%),
+        #0B100D;
+    }
+
+    /* Billet perforé (Pass / Hold / Urgence) */
+    .ticket-card {
+      position: relative;
+      background-color: #F2EFE6;
+      border: 1px solid rgba(26, 28, 25, 0.12);
+      border-radius: 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      user-select: none;
+      touch-action: pan-y;
+    }
+
+    /* Encoches semi-circulaires sur la ligne de perforation */
+    .ticket-notch-top,
+    .ticket-notch-bottom {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background-color: var(--notch-bg, #0B100D);
+      z-index: 5;
+      pointer-events: none;
+    }
+    .ticket-notch-top {
+      top: -9px;
+      transform: translateX(-50%);
+    }
+    .ticket-notch-bottom {
+      bottom: -9px;
+      transform: translateX(-50%);
+    }
+
+    /* Animation de déchirement du billet */
+    @keyframes tearFly {
+      0% { transform: translateX(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateX(110px) rotate(16deg); opacity: 0; }
+    }
+    .tear-away {
+      animation: tearFly 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Animations d'entrée douces */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes doorPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+    .animate-door {
+      animation: doorPulse 3.6s ease-in-out infinite;
+    }
+
+    /* Brume & oiseaux sur la session Focus */
+    @keyframes driftSlow {
+      0% { transform: translateX(-6%); }
+      50% { transform: translateX(6%); }
+      100% { transform: translateX(-6%); }
+    }
+    @keyframes driftSlower {
+      0% { transform: translateX(5%); }
+      50% { transform: translateX(-5%); }
+      100% { transform: translateX(5%); }
+    }
+    .mist-1 { animation: driftSlow 26s ease-in-out infinite; }
+    .mist-2 { animation: driftSlower 34s ease-in-out infinite; }
+
+    @keyframes birdGlide {
+      0% { transform: translateX(-18px) translateY(0px); opacity: 0; }
+      15% { opacity: 0.65; }
+      85% { opacity: 0.65; }
+      100% { transform: translateX(420px) translateY(-16px); opacity: 0; }
+    }
+    .bird-anim {
+      animation: birdGlide 22s linear infinite;
+    }
+  </style>
+</head>
+<body>
+  <div id="device-shell">
+    <!-- Contenu principal (Onglets Apps / Focus / Gatekeeper) -->
+    <main id="main-content" class="flex-1 overflow-y-auto no-scrollbar safe-top pb-24"></main>
+
+    <!-- Barre de navigation inférieure discrète -->
+    <nav id="bottom-nav" class="absolute bottom-0 left-0 right-0 z-20 bg-[#F7F6F2]/92 backdrop-blur-md border-t border-black/5 px-3 pt-2 safe-bottom">
+      <div class="flex items-center justify-around">
+        <button data-tab="apps" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+          </svg>
+          <span class="text-[11px] font-medium">Apps</span>
+        </button>
+
+        <button data-tab="focus" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <polyline points="12 7 12 12 15.5 14"></polyline>
+          </svg>
+          <span class="text-[11px] font-medium">Focus</span>
+        </button>
+
+        <button data-tab="gatekeeper" class="nav-btn flex flex-col items-center gap-1 py-1.5 px-4 rounded-2xl transition-all">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2L4 5v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V5l-8-3z"></path>
+          </svg>
+          <span class="text-[11px] font-medium">Gatekeeper</span>
+        </button>
+
+        <button id="nav-emergency-btn" class="flex flex-col items-center gap-1 py-1.5 px-3 rounded-2xl text-[#EE4522] hover:bg-[#EE4522]/10 transition-all" aria-label="Pass d'urgence">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"></path>
+          </svg>
+          <span class="text-[11px] font-semibold">Urgence</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- OVERLAY 1 : Écran de blocage "Threshold Reached" -->
+    <div id="overlay-shield" class="hidden absolute inset-0 z-40 shield-bg text-[#F7F6F2] flex flex-col justify-between px-7 safe-top safe-bottom">
+      <div class="flex justify-end pt-2">
+        <button id="shield-close-top" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 flex items-center justify-center text-white/80 text-lg transition" aria-label="Fermer">×</button>
+      </div>
+
+      <div class="flex flex-col items-center text-center my-auto animate-fade-up">
+        <!-- Logo Threshold minimaliste blanc -->
+        <div class="animate-door mb-8">
+          <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+            <line x1="12" y1="54" x2="52" y2="54" stroke="#F7F6F2" stroke-width="2.2" stroke-linecap="round" />
+            <rect x="21" y="10" width="22" height="44" rx="2" stroke="#F7F6F2" stroke-width="2" />
+            <line x1="21" y1="10" x2="36" y2="17" stroke="#98A689" stroke-width="1.6" />
+            <line x1="36" y1="17" x2="36" y2="54" stroke="#98A689" stroke-width="1.6" />
+          </svg>
+        </div>
+
+        <h1 class="font-serif text-[40px] leading-[1.08] tracking-tight mb-4">
+          Tu as atteint ton Threshold.
+        </h1>
+        <p class="text-[15px] text-white/65 leading-relaxed max-w-[260px] mb-7">
+          Respire un coup. Fais le point avant de continuer.
+        </p>
+
+        <div id="shield-app-pill" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/15 text-[13px] font-medium text-white/90">
+          <span id="shield-app-icon"></span>
+          <span id="shield-app-label">TikTok • Limite quotidienne atteinte</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col items-center gap-4 pb-6">
+        <button id="btn-open-checkin" class="w-full py-4 rounded-full bg-[#98A689] hover:bg-[#a6b497] active:scale-[0.98] text-[#0B100D] font-semibold text-[15px] shadow-lg transition-all">
+          Check In
+        </button>
+        <button id="btn-shield-dismiss" class="text-[14px] text-white/55 hover:text-white/85 py-2 px-4 transition">
+          Pas maintenant
+        </button>
+      </div>
+    </div>
+
+    <!-- OVERLAY 2 : Écran "Gatekeeper • Check In" (Chat IA + Tickets Pass/Hold) -->
+    <div id="overlay-checkin" class="hidden absolute inset-0 z-50 shield-bg text-[#F7F6F2] flex flex-col">
+      <!-- Header -->
+      <div class="safe-top px-5 pb-3 border-b border-white/10 flex items-center gap-3 shrink-0">
+        <button id="checkin-close" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xl leading-none transition" aria-label="Fermer">×</button>
+        <div class="flex-1 min-w-0">
+          <div id="checkin-title" class="text-[15px] font-semibold truncate">Gatekeeper • Check In</div>
+          <div id="checkin-subtitle" class="text-[12px] text-white/55 truncate">TikTok • Limite quotidienne atteinte</div>
+        </div>
+        <button id="checkin-sound-toggle" class="w-9 h-9 rounded-full bg-white/5 hover:bg-white/15 flex items-center justify-center text-white/70 transition" title="Son subtil">
+          <svg id="sound-icon-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Messages -->
+      <div id="checkin-messages" class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 space-y-3.5"></div>
+
+      <!-- Suggestions rapides -->
+      <div id="checkin-quick-replies" class="px-5 pb-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0">
+        <button data-quick="J'ai juste besoin de répondre à un message important" class="quick-chip whitespace-nowrap text-[12px] px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 border border-white/10 transition">Message important</button>
+        <button data-quick="Accorde-moi 10 minutes s'il te plaît" class="quick-chip whitespace-nowrap text-[12px] px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 border border-white/10 transition">10 min s'il te plaît</button>
+        <button data-quick="Je m'ennuie, je voulais juste scroller" class="quick-chip whitespace-nowrap text-[12px] px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 border border-white/10 transition">Je m'ennuie</button>
+        <button data-quick="Plutôt 25 min ?" class="quick-chip whitespace-nowrap text-[12px] px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-white/85 border border-white/10 transition">Plutôt 25 min ?</button>
+      </div>
+
+      <!-- Input -->
+      <form id="checkin-form" class="px-4 pt-2 safe-bottom border-t border-white/10 bg-[#0B100D]/90 flex items-center gap-2 shrink-0">
+        <input
+          id="checkin-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Explique pourquoi tu veux y aller..."
+          class="flex-1 bg-white/10 text-white placeholder-white/40 text-[14px] px-4 py-3 rounded-full border border-white/10 focus:outline-none focus:border-[#98A689]"
+        />
+        <button type="submit" id="checkin-send" class="w-11 h-11 rounded-full bg-[#98A689] text-[#0B100D] flex items-center justify-center shrink-0 active:scale-95 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </form>
+    </div>
+
+    <!-- OVERLAY 3 : Pass d'urgence (#EE4522) -->
+    <div id="overlay-emergency" class="hidden absolute inset-0 z-50 bg-[#EE4522] text-white flex flex-col justify-between px-6 safe-top safe-bottom">
+      <div class="flex items-center justify-between pt-2">
+        <span class="text-[12px] font-semibold tracking-wider uppercase text-white/80">Pass d'urgence</span>
+        <button id="emergency-close" class="w-9 h-9 rounded-full bg-black/15 hover:bg-black/25 flex items-center justify-center text-white text-xl transition" aria-label="Fermer">×</button>
+      </div>
+
+      <div class="my-auto animate-fade-up">
+        <h2 class="font-serif text-[46px] leading-[1.02] mb-2">Urgence réelle ?</h2>
+        <p class="text-[16px] text-white/85 mb-8">Pas de discussion. Choisis la durée nécessaire.</p>
+
+        <!-- Sélecteur de durée -->
+        <div class="grid grid-cols-3 gap-2.5 mb-8" id="emergency-duration-grid">
+          <button data-min="30" class="em-dur-btn py-3 rounded-2xl bg-white text-[#EE4522] font-semibold text-[15px] shadow-sm transition">30 min</button>
+          <button data-min="60" class="em-dur-btn py-3 rounded-2xl bg-white/15 text-white font-semibold text-[15px] border border-white/25 transition">1 hr</button>
+          <button data-min="1440" class="em-dur-btn py-3 rounded-2xl bg-white/15 text-white font-semibold text-[15px] border border-white/25 transition">24 hr</button>
+        </div>
+
+        <!-- Ticket perforé Urgence tirable -->
+        <div id="emergency-ticket-slot"></div>
+      </div>
+
+      <p class="text-center text-[12px] text-white/75 pb-3">
+        Les apps sélectionnées seront temporairement débloquées sans passer par le Gatekeeper.
+      </p>
+    </div>
+
+    <!-- OVERLAY 4 : Session Focus active (Lever de soleil & montagnes brumeuses) -->
+    <div id="overlay-focus-active" class="hidden absolute inset-0 z-50 overflow-hidden bg-[#1D2B28] text-white flex flex-col justify-between">
+      <!-- Paysage SVG multicouche animé -->
+      <div id="focus-sky-bg" class="absolute inset-0 transition-all duration-1000" style="background: linear-gradient(180deg, #1E3235 0%, #3E5954 36%, #94A48A 68%, #E4C9A1 100%);"></div>
+
+      <!-- Soleil progressif -->
+      <div id="focus-sun" class="absolute left-1/2 -translate-x-1/2 w-40 h-40 rounded-full pointer-events-none transition-all duration-1000"
+           style="bottom: 30%; background: radial-gradient(circle, rgba(255,244,214,0.95) 0%, rgba(242,193,128,0.55) 45%, rgba(242,193,128,0) 72%);"></div>
+
+      <!-- Oiseaux minimalistes -->
+      <svg class="absolute top-[22%] left-0 w-full h-24 pointer-events-none overflow-visible" viewBox="0 0 390 80">
+        <path class="bird-anim" d="M10 30 Q14 25 18 30 Q22 25 26 30" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.4" stroke-linecap="round" />
+        <path class="bird-anim" style="animation-delay: 5s;" d="M10 48 Q13 44 16 48 Q19 44 22 48" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.2" stroke-linecap="round" />
+      </svg>
+
+      <!-- Montagnes multicouches -->
+      <svg class="absolute bottom-0 left-0 w-full h-[55%] pointer-events-none" viewBox="0 0 400 320" preserveAspectRatio="none">
+        <!-- Couche lointaine -->
+        <path d="M0,180 Q75,115 160,165 T320,130 T400,155 L400,320 L0,320 Z" fill="rgba(53, 74, 67, 0.55)" />
+        <!-- Brume 1 -->
+        <rect class="mist-1" x="-40" y="160" width="480" height="45" fill="url(#mistGrad)" opacity="0.55" />
+        <!-- Couche intermédiaire -->
+        <path d="M0,215 Q95,155 190,200 T400,175 L400,320 L0,320 Z" fill="rgba(32, 48, 42, 0.78)" />
+        <!-- Brume 2 -->
+        <rect class="mist-2" x="-40" y="210" width="480" height="50" fill="url(#mistGrad)" opacity="0.45" />
+        <!-- Premier plan -->
+        <path d="M0,255 Q110,210 230,250 T400,225 L400,320 L0,320 Z" fill="#121C18" />
+        <defs>
+          <linearGradient id="mistGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#F7F6F2" stop-opacity="0" />
+            <stop offset="50%" stop-color="#F7F6F2" stop-opacity="0.5" />
+            <stop offset="100%" stop-color="#F7F6F2" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- Haut : étiquette de session -->
+      <div class="relative z-10 safe-top px-6 pt-3 flex items-center justify-between">
+        <div id="focus-session-badge" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/25 backdrop-blur-md border border-white/15 text-[12px] font-medium">
+          <span class="w-2 h-2 rounded-full bg-[#98A689] animate-pulse"></span>
+          <span id="focus-session-label">Session • Classique 25m</span>
+        </div>
+        <div id="focus-cycle-pill" class="hidden px-3 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-semibold">
+          Cycle 1/2
+        </div>
+      </div>
+
+      <!-- Centre : Minuteur géant serif -->
+      <div class="relative z-10 flex flex-col items-center text-center my-auto px-6">
+        <div id="focus-timer-display" class="font-serif tabular text-[84px] leading-none tracking-tight drop-shadow-md">
+          25:00
+        </div>
+        <p id="focus-timer-meta" class="mt-3 text-[14px] text-white/80 font-medium drop-shadow-sm">
+          restant • fin à 18:35
+        </p>
+      </div>
+
+      <!-- Bas : apps bloquées, pause/reprendre, arrêter tôt -->
+      <div class="relative z-10 safe-bottom px-5 pb-6 flex items-center justify-between gap-2">
+        <div id="focus-blocked-pill" class="flex items-center gap-1.5 px-3 py-2 rounded-full bg-black/30 backdrop-blur-md border border-white/15 text-[11px] text-white/85 max-w-[140px] truncate">
+          🔒 3 apps bloquées
+        </div>
+
+        <button id="focus-pause-btn" class="w-14 h-14 rounded-full bg-[#F7F6F2] text-[#0B100D] shadow-xl flex items-center justify-center active:scale-95 transition" aria-label="Pause ou reprendre">
+          <svg id="focus-pause-icon" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+          </svg>
+        </button>
+
+        <button id="focus-stop-btn" class="px-4 py-2.5 rounded-full bg-black/30 hover:bg-black/45 backdrop-blur-md border border-white/20 text-[12px] font-medium text-white/90 transition">
+          Arrêter tôt
+        </button>
+      </div>
+    </div>
+
+    <!-- MODAL : Guide Raccourcis iOS -->
+    <div id="modal-shortcuts" class="hidden absolute inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-end justify-center p-4">
+      <div class="w-full bg-[#F7F6F2] rounded-3xl p-6 text-[#1A1C19] shadow-2xl animate-fade-up safe-bottom">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-serif text-[26px] leading-tight">Intégration iPhone 12 Pro</h3>
+          <button id="shortcuts-close" class="w-8 h-8 rounded-full bg-black/5 flex items-center justify-center text-lg">×</button>
+        </div>
+        <p class="text-[13px] text-[#555952] leading-relaxed mb-4">
+          Ajoute d'abord Threshold à ton écran d'accueil via <strong>Safari → Partager → Sur l'écran d'accueil</strong>. Ensuite, relie-la à tes apps sans compte développeur :
+        </p>
+        <ol class="space-y-2.5 text-[13px] text-[#2A2D28] mb-5 list-decimal list-inside">
+          <li>Ouvre l'app <strong>Raccourcis (Shortcuts)</strong> → onglet <strong>Automatisation</strong>.</li>
+          <li>Crée une automatisation <strong>« App »</strong> → sélectionne <strong>TikTok</strong> (ou Instagram).</li>
+          <li>Coche <strong>« Est ouverte »</strong> et <strong>« Exécuter immédiatement »</strong>.</li>
+          <li>Ajoute l'action <strong>« Ouvrir l'app » → Threshold</strong>.</li>
+        </ol>
+        <button id="shortcuts-ok" class="w-full py-3.5 rounded-full bg-[#0B100D] text-[#F7F6F2] text-[14px] font-semibold">Compris</button>
+      </div>
+    </div>
+
+    <!-- TOAST Notification -->
+    <div id="toast" class="hidden absolute top-14 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-full bg-[#0B100D] text-[#F7F6F2] text-[13px] font-medium shadow-xl whitespace-nowrap pointer-events-none"></div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * THRESHOLD — Application mobile-first (iPhone 12 Pro & PWA)
+     * Stockage localStorage persistant, Gemini API structurée + fallback local
+     *************************************************************************/
+
+    const STORAGE_KEY = 'threshold_app_state_v1';
+    const LIMIT_STEPS = [15, 30, 45, 60, 120, 180];
+
+    const APP_DEFS = [
+      {
+        id: 'tiktok',
+        name: 'TikTok',
+        color: '#111111',
+        svg: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"/></svg>`
+      },
+      {
+        id: 'instagram',
+        name: 'Instagram',
+        color: '#C13584',
+        svg: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>`
+      },
+      {
+        id: 'messages',
+        name: 'Messages',
+        color: '#34C759',
+        svg: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>`
+      },
+      {
+        id: 'youtube',
+        name: 'YouTube',
+        color: '#FF0000',
+        svg: `<svg viewBox="0 0 24 24" class="w-5 h-5" fill="currentColor"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>`
+      },
+      {
+        id: 'x',
+        name: 'X',
+        color: '#111111',
+        svg: `<svg viewBox="0 0 24 24" class="w-4 h-4" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`
+      }
+    ];
+
+    const PERSONALITIES = {
+      gentle: {
+        id: 'gentle',
+        name: 'Doux',
+        sample: '« On garde ça pour demain. »',
+        cardClass: 'bg-[#DCE3D5] text-[#1A1C19]',
+        sampleClass: 'font-serif text-[19px] leading-snug',
+        desc: 'Bienveillant et apaisant.'
+      },
+      blunt: {
+        id: 'blunt',
+        name: 'Direct',
+        sample: '« Non. »',
+        cardClass: 'bg-[#EE4522] text-white',
+        sampleClass: 'font-extrabold text-[24px] tracking-tight uppercase leading-none',
+        desc: 'Court, net, sans détour.'
+      },
+      playful: {
+        id: 'playful',
+        name: 'Taquin',
+        sample: '« Bien essayé, champion. »',
+        cardClass: 'bg-[#F3B8D0] text-[#6E1D3B]',
+        sampleClass: 'font-bold text-[18px] leading-snug',
+        desc: 'Un peu d’humour pour résister.'
+      },
+      witty: {
+        id: 'witty',
+        name: 'Spirituel',
+        sample: '« TikTok survivra sans toi. »',
+        cardClass: 'bg-[#141B4D] text-[#F2EFE6]',
+        sampleClass: 'font-serif italic text-[20px] leading-snug',
+        desc: 'Élégant et pince-sans-rire.'
+      }
+    };
+
+    const STRICTNESS_LEVELS = [
+      { level: 1, label: 'Indulgent', sample: '« D’accord. »', color: '#DCE3D5', text: '#1A1C19' },
+      { level: 2, label: 'Raisonnable', sample: '« Si ça aide. »', color: '#BAC6AF', text: '#1A1C19' },
+      { level: 3, label: 'Équilibré', sample: '« Pour quoi faire ? »', color: '#98A689', text: '#0B100D' },
+      { level: 4, label: 'Ferme', sample: '« Convaincs-moi. »', color: '#D47B5B', text: '#FFFFFF' },
+      { level: 5, label: 'Très ferme', sample: '« Non. »', color: '#EE4522', text: '#FFFFFF' }
+    ];
+
+    const DEFAULT_STATE = {
+      activeTab: 'apps',
+      gatekeeperName: 'Gatekeeper',
+      personality: 'witty',
+      strictness: 3,
+      soundEnabled: true,
+      apps: {
+        tiktok: { enabled: true, limit: 30, used: 28 },
+        instagram: { enabled: true, limit: 45, used: 31 },
+        messages: { enabled: false, limit: 60, used: 18 },
+        youtube: { enabled: true, limit: 60, used: 42 },
+        x: { enabled: false, limit: 15, used: 7 }
+      },
+      activePass: null,   // { appId, appName, minutes, startedAt, endsAt, emergency }
+      activeHold: null,   // { appId, appName, minutes, startedAt, endsAt }
+      focusPreset: '25',  // '5' | '25' | 'pomodoro'
+      focusApps: ['tiktok', 'instagram', 'youtube'],
+      history: []
+    };
+
+    let state = loadState();
+    let currentShieldAppId = 'tiktok';
+    let checkInMessages = [];
+    let checkInBusy = false;
+    let emergencyDuration = 30;
+    let liveTickInterval = null;
+
+    // État Focus en cours
+    let focusSession = {
+      active: false,
+      paused: false,
+      preset: '25',
+      phases: [],
+      phaseIndex: 0,
+      remainingSec: 0,
+      totalSec: 0,
+      interval: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          apps: { ...structuredClone(DEFAULT_STATE.apps), ...(parsed.apps || {}) }
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignorer quota
+      }
+    }
+
+    /* ==================== Audio subtil (Web Audio API) & Haptique ==================== */
+    function playSubtleSound(type = 'tear') {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+
+        if (type === 'tear') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.14);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.19);
+        } else if (type === 'tick') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(680, now);
+          gain.gain.setValueAtTime(0.04, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.start(now);
+          osc.stop(now + 0.07);
+        } else if (type === 'bell') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(587.3, now + 0.35);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+          osc.start(now);
+          osc.stop(now + 0.7);
+        }
+      } catch (e) {}
+    }
+
+    function haptic(ms = 25) {
+      if (navigator.vibrate) {
+        try { navigator.vibrate(ms); } catch (e) {}
+      }
+    }
+
+    /* ==================== Utilitaires de formatage ==================== */
+    function formatLimit(min) {
+      if (min < 60) return `${min} min`;
+      const h = min / 60;
+      return h === 1 ? '1 hr' : `${h} hr`;
+    }
+
+    function formatCountdown(ms) {
+      if (ms <= 0) return '00:00';
+      const totalSec = Math.ceil(ms / 1000);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) {
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatDateFR() {
+      const now = new Date();
+      return now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+    }
+
+    function formatTimeFR(date = new Date()) {
+      return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function getAppDef(id) {
+      return APP_DEFS.find(a => a.id === id) || APP_DEFS[0];
+    }
+
+    function getThresholdLogoSVG(color = '#1A1C19', accent = '#6F8261', size = 28) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none">
+          <line x1="6" y1="31" x2="30" y2="31" stroke="${color}" stroke-width="2" stroke-linecap="round"/>
+          <rect x="11" y="5" width="14" height="26" rx="1.5" stroke="${color}" stroke-width="1.8"/>
+          <line x1="11" y1="5" x2="21" y2="9.5" stroke="${accent}" stroke-width="1.5"/>
+          <line x1="21" y1="9.5" x2="21" y2="31" stroke="${accent}" stroke-width="1.5"/>
+        </svg>
+      `;
+    }
+
+    /* ==================== Vérification expiration Pass / Hold ==================== */
+    function cleanExpiredPasses() {
+      const now = Date.now();
+      let changed = false;
+      if (state.activePass && state.activePass.endsAt <= now) {
+        state.activePass = null;
+        changed = true;
+      }
+      if (state.activeHold && state.activeHold.endsAt <= now) {
+        state.activeHold = null;
+        changed = true;
+      }
+      if (changed) saveState();
+    }
+
+    /* ==================== Rendu Navigation ==================== */
+    function updateNavUI() {
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        if (isActive) {
+          btn.classList.add('text-[#0B100D]', 'bg-[#98A689]/25');
+          btn.classList.remove('text-[#7A7E76]');
+        } else {
+          btn.classList.remove('text-[#0B100D]', 'bg-[#98A689]/25');
+          btn.classList.add('text-[#7A7E76]');
+        }
+      });
+    }
+
+    /* ==================== Rendu Principal ==================== */
+    function render() {
+      cleanExpiredPasses();
+      updateNavUI();
+      const main = document.getElementById('main-content');
+      if (state.activeTab === 'apps') {
+        renderAppsTab(main);
+      } else if (state.activeTab === 'focus') {
+        renderFocusTab(main);
+      } else if (state.activeTab === 'gatekeeper') {
+        renderGatekeeperTab(main);
+      }
+    }
+
+    /* ---------- ONGLET 1 : APPS ---------- */
+    function renderAppsTab(container) {
+      const now = Date.now();
+      let activeBannerHTML = '';
+
+      if (state.activePass) {
+        const rem = Math.max(0, state.activePass.endsAt - now);
+        const total = Math.max(1, state.activePass.endsAt - state.activePass.startedAt);
+        const pct = Math.max(0, Math.min(100, (rem / total) * 100));
+        activeBannerHTML = `
+          <div class="mb-4 p-3.5 rounded-2xl bg-[#0B100D] text-[#F7F6F2] shadow-md">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-[#98A689] animate-pulse"></span>
+                <span class="text-[12px] font-semibold tracking-wide uppercase text-[#DCE3D5]">
+                  ${state.activePass.emergency ? 'Pass d’urgence' : 'Pass actif'} • ${state.activePass.appName}
+                </span>
+              </div>
+              <span id="live-pass-timer" class="font-serif tabular text-[20px] leading-none">${formatCountdown(rem)}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-white/15 overflow-hidden">
+              <div id="live-pass-bar" class="h-full bg-[#98A689] transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeHold) {
+        const rem = Math.max(0, state.activeHold.endsAt - now);
+        activeBannerHTML = `
+          <div class="mb-4 p-3.5 rounded-2xl bg-[#F2EFE6] border border-[#EE4522]/30 text-[#1A1C19] flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold uppercase tracking-wider text-[#EE4522]">Hold actif • ${state.activeHold.appName} 🔒</div>
+              <div class="text-[12px] text-[#555952]">Pause recommandée par ${state.gatekeeperName}</div>
+            </div>
+            <span id="live-hold-timer" class="font-serif tabular text-[22px] text-[#EE4522]">${formatCountdown(rem)}</span>
+          </div>
+        `;
+      }
+
+      const appsCards = APP_DEFS.map(app => {
+        const cfg = state.apps[app.id];
+        const pct = Math.min(100, Math.round((cfg.used / cfg.limit) * 100));
+        const reached = cfg.used >= cfg.limit;
+        return `
+          <div class="bg-white/80 rounded-2xl p-4 border border-black/6 shadow-[0_2px_10px_rgba(0,0,0,0.03)] transition">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white shrink-0" style="background-color:${app.color}">
+                  ${app.svg}
+                </div>
+                <div>
+                  <div class="text-[15px] font-semibold text-[#1A1C19] leading-tight">${app.name}</div>
+                  <div class="text-[12px] text-[#7A7E76] tabular">
+                    ${cfg.enabled ? `${cfg.used}m / ${formatLimit(cfg.limit)}` : 'Non contrôlée'}
+                  </div>
+                </div>
+              </div>
+              <button data-toggle="${app.id}" class="ios-switch ${cfg.enabled ? 'on' : ''}" aria-label="Activer ${app.name}">
+                <span class="ios-switch-thumb"></span>
+              </button>
+            </div>
+
+            ${cfg.enabled ? `
+              <div class="mt-3.5 pt-3 border-t border-black/5">
+                <div class="flex items-center justify-between gap-3 mb-2.5">
+                  <div class="flex-1">
+                    <div class="w-full h-1.5 rounded-full bg-[#ECEAE2] overflow-hidden">
+                      <div class="h-full rounded-full transition-all" style="width:${pct}%; background-color:${reached ? '#EE4522' : '#6F8261'}"></div>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button data-step="-1" data-app="${app.id}" class="limit-btn w-7 h-7 rounded-full bg-[#F2EFE6] hover:bg-[#E7E3D7] text-[#1A1C19] font-semibold text-[15px] flex items-center justify-center transition">−</button>
+                    <span class="text-[12px] font-semibold tabular w-12 text-center text-[#1A1C19]">${formatLimit(cfg.limit)}</span>
+                    <button data-step="1" data-app="${app.id}" class="limit-btn w-7 h-7 rounded-full bg-[#F2EFE6] hover:bg-[#E7E3D7] text-[#1A1C19] font-semibold text-[15px] flex items-center justify-center transition">+</button>
+                  </div>
+                </div>
+                <button data-simulate="${app.id}" class="sim-btn w-full py-2 rounded-xl bg-[#F2EFE6] hover:bg-[#E7E3D7] active:scale-[0.99] text-[#1A1C19] text-[12px] font-semibold transition flex items-center justify-center gap-1.5">
+                  <span>Simuler la limite atteinte</span>
+                  <span class="text-[#6F8261]">→</span>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="px-5 pt-2 pb-6 animate-fade-up">
+          <!-- En-tête -->
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              ${getThresholdLogoSVG('#1A1C19', '#6F8261', 28)}
+              <div>
+                <h1 class="text-[19px] font-semibold tracking-tight leading-none">Threshold</h1>
+                <p class="text-[11px] text-[#7A7E76] capitalize mt-1">${formatDateFR()} • ${formatTimeFR()}</p>
+              </div>
+            </div>
+            <button id="open-shortcuts-info" class="w-8 h-8 rounded-full bg-black/5 hover:bg-black/10 text-[#1A1C19] text-[13px] font-semibold flex items-center justify-center transition" title="Intégration iPhone Raccourcis">?</button>
+          </div>
+
+          <!-- Indicateur confidentialité -->
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DCE3D5]/60 text-[#3F4D37] text-[11px] font-medium mb-4">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#6F8261]"></span>
+            Données d’écran locales • Non envoyées à l’IA
+          </div>
+
+          ${activeBannerHTML}
+
+          <div class="flex items-end justify-between mb-3">
+            <h2 class="font-serif text-[28px] leading-none text-[#1A1C19]">Choisis tes apps</h2>
+            <span class="text-[12px] text-[#7A7E76]">Limites quotidiennes</span>
+          </div>
+
+          <div class="space-y-3 mb-5">
+            ${appsCards}
+          </div>
+
+          <!-- Carte Pass d'urgence -->
+          <button id="card-emergency-btn" class="w-full p-4 rounded-2xl bg-[#EE4522] text-white flex items-center justify-between shadow-md active:scale-[0.99] transition">
+            <div class="text-left">
+              <div class="text-[15px] font-semibold leading-tight">Urgence réelle ?</div>
+              <div class="text-[12px] text-white/80">Accéder au Pass d’urgence sans discussion</div>
+            </div>
+            <span class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center font-bold">→</span>
+          </button>
+        </div>
+      `;
+
+      // Bind events
+      container.querySelectorAll('[data-toggle]').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.toggle;
+          state.apps[id].enabled = !state.apps[id].enabled;
+          saveState();
+          playSubtleSound('tick');
+          render();
+        });
+      });
+
+      container.querySelectorAll('.limit-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.app;
+          const step = Number(btn.dataset.step);
+          const idx = LIMIT_STEPS.indexOf(state.apps[id].limit);
+          const nextIdx = Math.max(0, Math.min(LIMIT_STEPS.length - 1, (idx === -1 ? 1 : idx) + step));
+          state.apps[id].limit = LIMIT_STEPS[nextIdx];
+          saveState();
+          render();
+        });
+      });
+
+      container.querySelectorAll('.sim-btn').forEach(btn => {
+        btn.addEventListener('click', () => openShield(btn.dataset.simulate));
+      });
+
+      document.getElementById('open-shortcuts-info')?.addEventListener('click', () => {
+        document.getElementById('modal-shortcuts').classList.remove('hidden');
+      });
+
+      document.getElementById('card-emergency-btn')?.addEventListener('click', openEmergencyOverlay);
+    }
+
+    /* ---------- ONGLET 2 : FOCUS ---------- */
+    function renderFocusTab(container) {
+      const appChips = APP_DEFS.map(app => {
+        const selected = state.focusApps.includes(app.id);
+        return `
+          <button data-fapp="${app.id}" class="fapp-chip flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border transition ${selected ? 'bg-[#0B100D] text-white border-[#98A689] shadow-md' : 'bg-white/70 text-[#666A62] border-black/8'}">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-white" style="background-color:${app.color}; opacity:${selected ? 1 : 0.45}">
+              ${app.svg}
+            </div>
+            <span class="text-[11px] font-medium">${app.name}</span>
+          </button>
+        `;
+      }).join('');
+
+      const presetBtn = (id, title, sub) => {
+        const active = state.focusPreset === id;
+        return `
+          <button data-preset="${id}" class="preset-btn flex-1 p-3 rounded-2xl border text-center transition ${active ? 'bg-[#0B100D] text-[#F7F6F2] border-[#0B100D] shadow-md' : 'bg-white/75 text-[#1A1C19] border-black/8'}">
+            <div class="text-[15px] font-semibold tabular">${title}</div>
+            <div class="text-[11px] ${active ? 'text-[#DCE3D5]' : 'text-[#7A7E76]'} mt-0.5">${sub}</div>
+          </button>
+        `;
+      };
+
+      container.innerHTML = `
+        <div class="px-5 pt-2 pb-6 animate-fade-up">
+          <div class="flex items-center justify-between mb-5">
+            <div>
+              <h1 class="font-serif text-[32px] leading-none text-[#1A1C19]">Session Focus</h1>
+              <p class="text-[13px] text-[#7A7E76] mt-1">Éloigne le bruit pendant un moment.</p>
+            </div>
+            ${getThresholdLogoSVG('#1A1C19', '#6F8261', 26)}
+          </div>
+
+          <!-- Sélection apps -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[12px] font-semibold uppercase tracking-wider text-[#6A6E66]">Apps à mettre en pause</span>
+              <span class="text-[12px] text-[#6F8261] font-medium">${state.focusApps.length} sélectionnées</span>
+            </div>
+            <div class="grid grid-cols-5 gap-2">
+              ${appChips}
+            </div>
+          </div>
+
+          <!-- Choix durée -->
+          <div class="mb-6">
+            <div class="text-[12px] font-semibold uppercase tracking-wider text-[#6A6E66] mb-2.5">Durée</div>
+            <div class="flex gap-2">
+              ${presetBtn('5', '5 min', 'Express')}
+              ${presetBtn('25', '25 min', 'Classique')}
+              ${presetBtn('pomodoro', 'Pomodoro', '25•5•25•5')}
+            </div>
+
+            ${state.focusPreset === 'pomodoro' ? `
+              <div class="mt-3 p-3 rounded-2xl bg-[#DCE3D5]/55 flex items-center gap-1.5">
+                <div class="flex-[5] h-2 rounded-full bg-[#6F8261]" title="25m Focus"></div>
+                <div class="flex-1 h-2 rounded-full bg-[#B7B9B2]" title="5m Pause"></div>
+                <div class="flex-[5] h-2 rounded-full bg-[#6F8261]" title="25m Focus"></div>
+                <div class="flex-1 h-2 rounded-full bg-[#B7B9B2]" title="5m Pause"></div>
+              </div>
+              <div class="flex justify-between text-[10px] text-[#6A6E66] mt-1 px-1">
+                <span>25m Focus</span><span>5m Pause</span><span>25m Focus</span><span>5m Pause</span>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Aperçu visuel apaisant -->
+          <div class="relative rounded-3xl overflow-hidden h-44 mb-6 shadow-md" style="background: linear-gradient(180deg, #1E3235 0%, #3E5954 45%, #D9C39E 100%);">
+            <div class="absolute left-1/2 -translate-x-1/2 bottom-10 w-24 h-24 rounded-full" style="background: radial-gradient(circle, rgba(255,244,214,0.9) 0%, rgba(242,193,128,0) 70%);"></div>
+            <svg class="absolute bottom-0 left-0 w-full h-28" viewBox="0 0 400 120" preserveAspectRatio="none">
+              <path d="M0,70 Q90,25 180,60 T400,45 L400,120 L0,120 Z" fill="rgba(53,74,67,0.6)" />
+              <path d="M0,90 Q120,55 240,85 T400,68 L400,120 L0,120 Z" fill="#121C18" />
+            </svg>
+            <div class="relative z-10 h-full flex flex-col items-center justify-center text-white text-center px-4">
+              <div class="font-serif text-[34px] leading-none">${state.focusPreset === '5' ? '05:00' : '25:00'}</div>
+              <div class="text-[12px] text-white/80 mt-1">Mode paysage & plein écran apaisant</div>
+            </div>
+          </div>
+
+          <button id="btn-start-focus" class="w-full py-4 rounded-full bg-[#0B100D] hover:bg-[#19241D] active:scale-[0.98] text-[#F7F6F2] font-semibold text-[15px] shadow-lg transition">
+            Démarrer la session
+          </button>
+        </div>
+      `;
+
+      container.querySelectorAll('.fapp-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.fapp;
+          if (state.focusApps.includes(id)) {
+            if (state.focusApps.length > 1) state.focusApps = state.focusApps.filter(x => x !== id);
+          } else {
+            state.focusApps.push(id);
+          }
+          saveState();
+          render();
+        });
+      });
+
+      container.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.focusPreset = btn.dataset.preset;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('btn-start-focus').addEventListener('click', startFocusSession);
+    }
+
+    /* ---------- ONGLET 3 : GATEKEEPER ---------- */
+    function renderGatekeeperTab(container) {
+      const currentStrict = STRICTNESS_LEVELS[state.strictness - 1] || STRICTNESS_LEVELS[2];
+
+      const personalityCards = Object.values(PERSONALITIES).map(p => {
+        const selected = state.personality === p.id;
+        return `
+          <button data-pers="${p.id}" class="pers-card text-left p-4 rounded-2xl transition-all relative ${p.cardClass} ${selected ? 'ring-2 ring-offset-2 ring-[#0B100D] ring-offset-[#F7F6F2] scale-[1.01]' : 'opacity-90 hover:opacity-100'}">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider opacity-80">${p.name}</span>
+              ${selected ? `<span class="w-5 h-5 rounded-full bg-white/90 text-[#0B100D] text-[11px] font-bold flex items-center justify-center">✓</span>` : ''}
+            </div>
+            <div class="${p.sampleClass} min-h-[48px] flex items-center">${p.sample}</div>
+          </button>
+        `;
+      }).join('');
+
+      const stairSteps = STRICTNESS_LEVELS.map(s => {
+        const heightPct = 28 + s.level * 14;
+        const active = state.strictness === s.level;
+        return `
+          <button data-strict="${s.level}" class="strict-step flex-1 flex flex-col items-center justify-end h-full group relative">
+            <div class="w-full rounded-t-xl transition-all duration-200 flex flex-col items-center justify-start pt-2 relative"
+                 style="height:${heightPct}%; background-color:${s.color}; opacity:${active ? 1 : 0.65};">
+              ${active ? `<span class="w-4 h-4 rounded-full bg-white shadow-md border border-black/15 mb-1"></span>` : ''}
+              <span class="text-[12px] font-bold tabular" style="color:${s.text}">${s.level}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="px-5 pt-2 pb-6 animate-fade-up">
+          <div class="mb-5">
+            <h1 class="font-serif text-[32px] leading-none text-[#1A1C19]">Gatekeeper</h1>
+            <p class="text-[13px] text-[#7A7E76] mt-1">Personnalise la voix qui te fait réfléchir.</p>
+          </div>
+
+          <!-- Nom -->
+          <div class="mb-6">
+            <label for="gk-name-input" class="block text-[11px] font-semibold uppercase tracking-wider text-[#6A6E66] mb-1.5">Nom du Gatekeeper</label>
+            <input id="gk-name-input" type="text" maxlength="24" value="${state.gatekeeperName}"
+              placeholder="ex: Gatekeeper, Moi du futur"
+              class="w-full bg-transparent border-b-2 border-[#0B100D]/20 focus:border-[#6F8261] py-2 text-[22px] font-serif text-[#1A1C19] focus:outline-none transition" />
+          </div>
+
+          <!-- Personnalité -->
+          <div class="mb-6">
+            <div class="flex items-center justify-between mb-2.5">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6E66]">Personnalité</span>
+              <span class="text-[11px] text-[#7A7E76]">À : « 10 minutes de plus ? »</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${personalityCards}
+            </div>
+          </div>
+
+          <!-- Escalier de sévérité 1 à 5 -->
+          <div class="bg-white/80 rounded-3xl p-4 border border-black/6 shadow-sm">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#6A6E66]">Niveau de sévérité</span>
+              <span class="text-[13px] font-semibold text-[#1A1C19]">${currentStrict.level} • ${currentStrict.label}</span>
+            </div>
+            <p class="font-serif italic text-[19px] text-[#4A4E47] mb-3">${currentStrict.sample}</p>
+
+            <div class="flex items-end gap-1.5 h-32 pt-2">
+              ${stairSteps}
+            </div>
+            <div class="flex justify-between text-[10px] text-[#7A7E76] mt-2 px-1">
+              <span>Indulgent</span>
+              <span>Très ferme</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('gk-name-input').addEventListener('input', (e) => {
+        state.gatekeeperName = e.target.value.trim() || 'Gatekeeper';
+        saveState();
+      });
+
+      container.querySelectorAll('.pers-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.personality = btn.dataset.pers;
+          saveState();
+          playSubtleSound('tick');
+          render();
+        });
+      });
+
+      container.querySelectorAll('.strict-step').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.strictness = Number(btn.dataset.strict);
+          saveState();
+          playSubtleSound('tick');
+          haptic(15);
+          render();
+        });
+      });
+    }
+
+    /* ==================== Écran Shield ("Threshold Reached") ==================== */
+    function openShield(appId) {
+      currentShieldAppId = appId;
+      const app = getAppDef(appId);
+      document.getElementById('shield-app-label').textContent = `${app.name} • Limite quotidienne atteinte`;
+      document.getElementById('shield-app-icon').innerHTML = `<span class="w-5 h-5 rounded-md flex items-center justify-center text-white" style="background:${app.color}">${app.svg}</span>`;
+      document.getElementById('overlay-shield').classList.remove('hidden');
+      haptic(30);
+    }
+
+    function closeShield() {
+      document.getElementById('overlay-shield').classList.add('hidden');
+    }
+
+    /* ==================== Écran Check-In (IA Gemini + Fallback intelligent) ==================== */
+    function openCheckIn() {
+      closeShield();
+      const app = getAppDef(currentShieldAppId);
+      document.getElementById('checkin-title').textContent = `${state.gatekeeperName} • Check In`;
+      document.getElementById('checkin-subtitle').textContent = `${app.name} • Limite quotidienne atteinte`;
+
+      const openingLines = {
+        gentle: `Prends une grande inspiration. De quoi as-tu vraiment besoin sur ${app.name} ?`,
+        blunt: `${app.name} est bloqué. De quoi as-tu besoin ?`,
+        playful: `Tiens, tiens… encore sur ${app.name}. Qu’est-ce qui t’amène ?`,
+        witty: `De quoi as-tu besoin sur ${app.name} que la vraie vie n’offre pas ?`
+      };
+
+      checkInMessages = [
+        { role: 'model', text: openingLines[state.personality] || 'De quoi as-tu besoin ?', decision: 'chat', minutes: 0 }
+      ];
+
+      renderCheckInMessages();
+      document.getElementById('overlay-checkin').classList.remove('hidden');
+      setTimeout(() => document.getElementById('checkin-input')?.focus(), 200);
+    }
+
+    function closeCheckIn() {
+      document.getElementById('overlay-checkin').classList.add('hidden');
+      render();
+    }
+
+    function renderCheckInMessages() {
+      const box = document.getElementById('checkin-messages');
+      const app = getAppDef(currentShieldAppId);
+
+      box.innerHTML = checkInMessages.map((msg, idx) => {
+        if (msg.role === 'user') {
+          return `
+            <div class="flex justify-end animate-fade-up">
+              <div class="max-w-[82%] px-4 py-2.5 rounded-2xl rounded-tr-sm bg-[#98A689] text-[#0B100D] text-[14px] leading-relaxed font-medium">
+                ${escapeHTML(msg.text)}
+              </div>
+            </div>
+          `;
+        }
+
+        let ticketHTML = '';
+        if (msg.decision === 'pass' && msg.minutes > 0) {
+          ticketHTML = `<div class="mt-2.5" id="pass-ticket-slot-${idx}"></div>`;
+        } else if (msg.decision === 'hold' && msg.minutes > 0) {
+          ticketHTML = `
+            <div class="mt-2.5 ticket-card p-4 text-[#1A1C19]" style="--notch-bg:#0B100D">
+              <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider mb-2">
+                <span class="text-[#EE4522]">HOLD</span>
+                <span class="text-[#555952]">${app.name} 🔒</span>
+              </div>
+              <div class="flex items-end justify-between">
+                <div>
+                  <div class="text-[13px] font-medium text-[#555952]">Pas maintenant</div>
+                  <div class="font-serif tabular text-[38px] leading-none text-[#1A1C19] mt-0.5">${msg.minutes}:00</div>
+                </div>
+                <button data-hold-min="${msg.minutes}" class="accept-hold-btn px-4 py-2 rounded-full bg-[#0B100D] text-[#F7F6F2] text-[12px] font-semibold">Terminé</button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="flex justify-start animate-fade-up">
+            <div class="max-w-[88%]">
+              <div class="px-4 py-3 rounded-2xl rounded-tl-sm bg-white/10 border border-white/10 text-[#F7F6F2] text-[14px] leading-relaxed">
+                ${escapeHTML(msg.text)}
+              </div>
+              ${ticketHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      if (checkInBusy) {
+        box.innerHTML += `
+          <div class="flex justify-start">
+            <div class="px-4 py-3 rounded-2xl bg-white/10 text-white/60 text-[13px] italic">
+              ${state.gatekeeperName} réfléchit…
+            </div>
+          </div>
+        `;
+      }
+
+      // Monter les tickets PASS interactifs tirables
+      checkInMessages.forEach((msg, idx) => {
+        if (msg.role === 'model' && msg.decision === 'pass' && msg.minutes > 0) {
+          const slot = document.getElementById(`pass-ticket-slot-${idx}`);
+          if (slot) {
+            mountTearableTicket(slot, {
+              label: 'PASS',
+              appName: app.name,
+              minutes: msg.minutes,
+              cta: 'TIRER',
+              notchBg: '#0B100D',
+              onTear: () => activatePass(app.id, app.name, msg.minutes, false)
+            });
+          }
+        }
+      });
+
+      // Bind HOLD buttons
+      box.querySelectorAll('.accept-hold-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const mins = Number(btn.dataset.holdMin) || 5;
+          activateHold(app.id, app.name, mins);
+        });
+      });
+
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /* ==================== Ticket Perforé Tirable (Touch & Souris) ==================== */
+    function mountTearableTicket(container, { label, appName, minutes, cta, notchBg, onTear }) {
+      const displayDur = minutes >= 60 ? `${minutes / 60} hr` : `${minutes} min`;
+      container.innerHTML = `
+        <div class="ticket-card flex items-stretch overflow-hidden text-[#1A1C19]" style="--notch-bg:${notchBg}">
+          <div class="flex-1 p-4 pr-3">
+            <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#6F8261] mb-1">
+              <span>${label}</span>
+              <span class="text-[#555952]">${appName}</span>
+            </div>
+            <div class="font-serif tabular text-[42px] leading-none text-[#1A1C19]">${displayDur}</div>
+            <div class="text-[11px] text-[#7A7E76] mt-1">Glisse la languette pour activer</div>
+          </div>
+
+          <div class="relative w-px border-l-2 border-dashed border-[#1A1C19]/20 my-2">
+            <span class="ticket-notch-top" style="left:0"></span>
+            <span class="ticket-notch-bottom" style="left:0"></span>
+          </div>
+
+          <div class="ticket-pull-tab relative w-[92px] bg-[#E8E3D5] flex flex-col items-center justify-center px-2 cursor-grab active:cursor-grabbing touch-none shrink-0">
+            <span class="text-[11px] font-bold tracking-wider text-[#1A1C19]">${cta}</span>
+            <span class="text-[16px] font-bold text-[#6F8261] leading-none mt-1">→</span>
+          </div>
+        </div>
+      `;
+
+      const tab = container.querySelector('.ticket-pull-tab');
+      let startX = 0;
+      let dragging = false;
+      let currentX = 0;
+      const threshold = 68;
+
+      const onDown = (e) => {
+        dragging = true;
+        startX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+        tab.style.transition = 'none';
+      };
+
+      const onMove = (e) => {
+        if (!dragging) return;
+        const clientX = e.clientX || (e.touches && e.touches[0].clientX) || 0;
+        currentX = Math.max(0, Math.min(95, clientX - startX));
+        tab.style.transform = `translateX(${currentX}px)`;
+      };
+
+      const onUp = () => {
+        if (!dragging) return;
+        dragging = false;
+        if (currentX >= threshold) {
+          tab.classList.add('tear-away');
+          playSubtleSound('tear');
+          haptic(35);
+          setTimeout(() => {
+            onTear();
+          }, 360);
+        } else {
+          tab.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1)';
+          tab.style.transform = 'translateX(0px)';
+        }
+        currentX = 0;
+      };
+
+      tab.addEventListener('pointerdown', onDown);
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+      tab.addEventListener('touchstart', onDown, { passive: true });
+      window.addEventListener('touchmove', onMove, { passive: true });
+      window.addEventListener('touchend', onUp);
+    }
+
+    function activatePass(appId, appName, minutes, emergency = false) {
+      const now = Date.now();
+      state.activePass = {
+        appId,
+        appName,
+        minutes,
+        emergency,
+        startedAt: now,
+        endsAt: now + minutes * 60 * 1000
+      };
+      state.activeHold = null;
+      state.history.unshift({ app: appName, type: emergency ? 'urgence' : 'pass', minutes, at: now });
+      saveState();
+
+      document.getElementById('overlay-checkin').classList.add('hidden');
+      document.getElementById('overlay-emergency').classList.add('hidden');
+      state.activeTab = 'apps';
+      render();
+      showToast(`${emergency ? 'Pass d’urgence' : 'Pass'} activé • ${minutes >= 60 ? `${minutes/60}h` : `${minutes}m`}`);
+    }
+
+    function activateHold(appId, appName, minutes) {
+      const now = Date.now();
+      state.activeHold = {
+        appId,
+        appName,
+        minutes,
+        startedAt: now,
+        endsAt: now + minutes * 60 * 1000
+      };
+      saveState();
+      closeCheckIn();
+      showToast(`Hold de ${minutes} min activé pour ${appName}`);
+    }
+
+    /* ==================== Appel Gemini API Structuré + Fallback Intelligent ==================== */
+    async function callGatekeeperAI(userText) {
+      const app = getAppDef(currentShieldAppId);
+      const now = new Date();
+      const hour = now.getHours();
+      const isLate = hour >= 22 || hour < 6;
+      const pers = PERSONALITIES[state.personality];
+      const strict = STRICTNESS_LEVELS[state.strictness - 1];
+
+      const systemPrompt = `Tu es "${state.gatekeeperName}", le Gatekeeper de l'application Threshold.
+Personnalité : ${pers.name} (${pers.desc}).
+Niveau de sévérité : ${strict.level}/5 (${strict.label}).
+Application demandée : ${app.name} (limite quotidienne atteinte).
+Heure locale réelle : ${formatTimeFR(now)}${isLate ? ' (tard le soir, sois un peu plus strict !)' : ''}.
+
+Réponds en français naturel, concis (1 à 2 phrases max), parfaitement fidèle à ta personnalité.
+Renvoie UNIQUEMENT un objet JSON valide au format :
+{"reply": "ta réponse", "decision": "chat" | "pass" | "hold", "minutes": nombre_entier}
+
+Règles de décision :
+- Si la raison est vague ou par ennui et sévérité >= 3 : "decision": "hold", "minutes": 5.
+- Si la raison est valable (message important, besoin court) : "decision": "pass", "minutes": entre 5 et 15.
+- Si l'utilisateur négocie plus (ex: "plutôt 25 min ?") : propose un compromis (ex: "Je peux faire 15." -> decision: "pass", minutes: 15).
+- Si la question appelle juste une précision : "decision": "chat", "minutes": 0.`;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      try {
+        const payload = {
+          contents: [
+            { role: 'user', parts: [{ text: `${systemPrompt}\n\nUtilisateur : "${userText}"` }] }
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: {
+              type: 'OBJECT',
+              properties: {
+                reply: { type: 'STRING' },
+                decision: { type: 'STRING' },
+                minutes: { type: 'INTEGER' }
+              },
+              required: ['reply', 'decision', 'minutes']
+            }
+          }
+        };
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = JSON.parse(rawText);
+        if (parsed && typeof parsed.reply === 'string') {
+          return {
+            reply: parsed.reply,
+            decision: ['chat', 'pass', 'hold'].includes(parsed.decision) ? parsed.decision : 'chat',
+            minutes: Number(parsed.minutes) || 0
+          };
+        }
+        throw new Error('Invalid JSON');
+      } catch (e) {
+        return localGatekeeperFallback(userText, app.name, isLate);
+      }
+    }
+
+    function localGatekeeperFallback(text, appName, isLate) {
+      const t = text.toLowerCase();
+      const asksMore = t.includes('25') || t.includes('30') || t.includes('plus');
+      const bored = t.includes('ennui') || t.includes('scroll') || t.includes('rien');
+      const urgent = t.includes('message') || t.includes('important') || t.includes('travail') || t.includes('ami');
+
+      if (bored || (state.strictness >= 4 && !urgent && !asksMore)) {
+        const lines = {
+          gentle: `On fait une courte pause de 5 minutes avant de revenir sur ${appName}.`,
+          blunt: `Non. 5 minutes de pause.`,
+          playful: `Bien essayé, champion. On respire 5 minutes d’abord.`,
+          witty: `${appName} survivra 5 minutes sans toi.`
+        };
+        return { reply: lines[state.personality], decision: 'hold', minutes: 5 };
+      }
+
+      if (asksMore) {
+        const compromise = state.strictness >= 4 ? 10 : 15;
+        return {
+          reply: `Je peux faire ${compromise} minutes, pas plus.${isLate ? ' Et va dormir après.' : ''}`,
+          decision: 'pass',
+          minutes: compromise
+        };
+      }
+
+      const granted = isLate ? 5 : 10;
+      const okLines = {
+        gentle: `D’accord, prends ${granted} minutes calmement.`,
+        blunt: `${granted} min. Pas une de plus.`,
+        playful: `Marché conclu pour ${granted} minutes.`,
+        witty: `Voici ${granted} minutes. Fais-en bon usage.`
+      };
+      return { reply: okLines[state.personality], decision: 'pass', minutes: granted };
+    }
+
+    /* ==================== Écran Pass d'urgence ==================== */
+    function openEmergencyOverlay() {
+      document.getElementById('overlay-emergency').classList.remove('hidden');
+      renderEmergencyTicket();
+    }
+
+    function renderEmergencyTicket() {
+      const slot = document.getElementById('emergency-ticket-slot');
+      mountTearableTicket(slot, {
+        label: 'URGENCE',
+        appName: 'Toutes les apps',
+        minutes: emergencyDuration,
+        cta: 'TIRER POUR UTILISER',
+        notchBg: '#EE4522',
+        onTear: () => activatePass('all', 'Toutes les apps', emergencyDuration, true)
+      });
+    }
+
+    /* ==================== Session Focus & Pomodoro ==================== */
+    function startFocusSession() {
+      if (state.focusPreset === '5') {
+        focusSession.phases = [{ label: 'Session • Express 5m', sec: 5 * 60, isBreak: false }];
+      } else if (state.focusPreset === '25') {
+        focusSession.phases = [{ label: 'Session • Classique 25m', sec: 25 * 60, isBreak: false }];
+      } else {
+        focusSession.phases = [
+          { label: 'Pomodoro • Focus 1/2', sec: 25 * 60, isBreak: false },
+          { label: 'Pomodoro • Pause 1/2', sec: 5 * 60, isBreak: true },
+          { label: 'Pomodoro • Focus 2/2', sec: 25 * 60, isBreak: false },
+          { label: 'Pomodoro • Pause 2/2', sec: 5 * 60, isBreak: true }
+        ];
+      }
+
+      focusSession.active = true;
+      focusSession.paused = false;
+      focusSession.phaseIndex = 0;
+      focusSession.remainingSec = focusSession.phases[0].sec;
+      focusSession.totalSec = focusSession.phases[0].sec;
+
+      document.getElementById('focus-blocked-pill').textContent = `🔒 ${state.focusApps.length} app${state.focusApps.length > 1 ? 's' : ''} bloquée${state.focusApps.length > 1 ? 's' : ''}`;
+      document.getElementById('overlay-focus-active').classList.remove('hidden');
+      playSubtleSound('bell');
+      updateFocusUI();
+
+      clearInterval(focusSession.interval);
+      focusSession.interval = setInterval(() => {
+        if (focusSession.paused) return;
+        focusSession.remainingSec -= 1;
+        if (focusSession.remainingSec <= 0) {
+          playSubtleSound('bell');
+          if (focusSession.phaseIndex < focusSession.phases.length - 1) {
+            focusSession.phaseIndex += 1;
+            focusSession.remainingSec = focusSession.phases[focusSession.phaseIndex].sec;
+            focusSession.totalSec = focusSession.phases[focusSession.phaseIndex].sec;
+          } else {
+            stopFocusSession(true);
+            return;
+          }
+        }
+        updateFocusUI();
+      }, 1000);
+    }
+
+    function updateFocusUI() {
+      const phase = focusSession.phases[focusSession.phaseIndex];
+      const m = Math.floor(focusSession.remainingSec / 60);
+      const s = focusSession.remainingSec % 60;
+      document.getElementById('focus-timer-display').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      document.getElementById('focus-session-label').textContent = phase.label;
+
+      const endDate = new Date(Date.now() + focusSession.remainingSec * 1000);
+      document.getElementById('focus-timer-meta').textContent = `${focusSession.paused ? 'En pause • ' : 'restant • '}fin à ${formatTimeFR(endDate)}`;
+
+      // Progression du soleil (22% -> 58%)
+      const progress = 1 - (focusSession.remainingSec / Math.max(1, focusSession.totalSec));
+      const sunBottom = 24 + progress * 34;
+      document.getElementById('focus-sun').style.bottom = `${sunBottom}%`;
+
+      const cyclePill = document.getElementById('focus-cycle-pill');
+      if (state.focusPreset === 'pomodoro') {
+        cyclePill.classList.remove('hidden');
+        cyclePill.textContent = `${focusSession.phaseIndex + 1}/${focusSession.phases.length}`;
+      } else {
+        cyclePill.classList.add('hidden');
+      }
+    }
+
+    function stopFocusSession(completed = false) {
+      clearInterval(focusSession.interval);
+      focusSession.active = false;
+      document.getElementById('overlay-focus-active').classList.add('hidden');
+      if (completed) {
+        showToast('Session Focus terminée ! Bravo.');
+      }
+    }
+
+    /* ==================== Tick global en direct (Pass / Hold) ==================== */
+    function startLiveTicker() {
+      clearInterval(liveTickInterval);
+      liveTickInterval = setInterval(() => {
+        const now = Date.now();
+        if (state.activePass) {
+          if (state.activePass.endsAt <= now) {
+            state.activePass = null;
+            saveState();
+            render();
+            showToast('Ton Pass est expiré.');
+          } else {
+            const el = document.getElementById('live-pass-timer');
+            const bar = document.getElementById('live-pass-bar');
+            const rem = state.activePass.endsAt - now;
+            if (el) el.textContent = formatCountdown(rem);
+            if (bar) {
+              const total = Math.max(1, state.activePass.endsAt - state.activePass.startedAt);
+              bar.style.width = `${(rem / total) * 100}%`;
+            }
+          }
+        }
+        if (state.activeHold) {
+          if (state.activeHold.endsAt <= now) {
+            state.activeHold = null;
+            saveState();
+            render();
+          } else {
+            const el = document.getElementById('live-hold-timer');
+            if (el) el.textContent = formatCountdown(state.activeHold.endsAt - now);
+          }
+        }
+      }, 1000);
+    }
+
+    /* ==================== Initialisation des événements ==================== */
+    function initEvents() {
+      // Navigation onglets
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById('nav-emergency-btn').addEventListener('click', openEmergencyOverlay);
+      document.getElementById('emergency-close').addEventListener('click', () => {
+        document.getElementById('overlay-emergency').classList.add('hidden');
+      });
+
+      // Sélecteur durée urgence
+      document.querySelectorAll('.em-dur-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          emergencyDuration = Number(btn.dataset.min);
+          document.querySelectorAll('.em-dur-btn').forEach(b => {
+            if (Number(b.dataset.min) === emergencyDuration) {
+              b.className = 'em-dur-btn py-3 rounded-2xl bg-white text-[#EE4522] font-semibold text-[15px] shadow-sm transition';
+            } else {
+              b.className = 'em-dur-btn py-3 rounded-2xl bg-white/15 text-white font-semibold text-[15px] border border-white/25 transition';
+            }
+          });
+          renderEmergencyTicket();
+        });
+      });
+
+      // Shield events
+      document.getElementById('shield-close-top').addEventListener('click', closeShield);
+      document.getElementById('btn-shield-dismiss').addEventListener('click', closeShield);
+      document.getElementById('btn-open-checkin').addEventListener('click', openCheckIn);
+
+      // Check-in events
+      document.getElementById('checkin-close').addEventListener('click', closeCheckIn);
+      document.getElementById('checkin-sound-toggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        showToast(state.soundEnabled ? 'Sons subtils activés' : 'Sons coupés');
+      });
+
+      const sendCheckInMessage = async (text) => {
+        const clean = text.trim();
+        if (!clean || checkInBusy) return;
+        checkInMessages.push({ role: 'user', text: clean });
+        checkInBusy = true;
+        renderCheckInMessages();
+        const res = await callGatekeeperAI(clean);
+        checkInBusy = false;
+        checkInMessages.push({
+          role: 'model',
+          text: res.reply,
+          decision: res.decision,
+          minutes: res.minutes
+        });
+        renderCheckInMessages();
+      };
+
+      document.getElementById('checkin-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('checkin-input');
+        const val = input.value;
+        input.value = '';
+        sendCheckInMessage(val);
+      });
+
+      document.querySelectorAll('.quick-chip').forEach(chip => {
+        chip.addEventListener('click', () => sendCheckInMessage(chip.dataset.quick));
+      });
+
+      // Focus events
+      document.getElementById('focus-pause-btn').addEventListener('click', () => {
+        focusSession.paused = !focusSession.paused;
+        const icon = document.getElementById('focus-pause-icon');
+        icon.innerHTML = focusSession.paused
+          ? `<polygon points="6 4 20 12 6 20 6 4"></polygon>`
+          : `<rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect>`;
+        updateFocusUI();
+      });
+      document.getElementById('focus-stop-btn').addEventListener('click', () => stopFocusSession(false));
+
+      // Modal Raccourcis iOS
+      document.getElementById('shortcuts-close').addEventListener('click', () => {
+        document.getElementById('modal-shortcuts').classList.add('hidden');
+      });
+      document.getElementById('shortcuts-ok').addEventListener('click', () => {
+        document.getElementById('modal-shortcuts').classList.add('hidden');
+      });
+    }
+
+    // Boot
+    window.addEventListener('load', () => {
+      initEvents();
+      render();
+      startLiveTicker();
+    });
+  </script>
+</body>
+</html>
